@@ -1,0 +1,47 @@
+name: check
+
+# Runs the checks of the samples: the test vector and the amount comparison in 3 languages, and the sample shop with the test sender.
+# Uses made-up values only. Connects to nothing but the package registry.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Outside actions are fixed to a commit (the version tag is in the comment)
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - name: Versions (PHP is the one on the runner)
+        run: node --version && php --version && python3 --version
+      - name: Link signature, Node.js (test vector)
+        run: node payment-link/node/check.js
+      - name: Link signature, PHP (test vector)
+        run: php payment-link/php/check.php
+      - name: Link signature, Python (test vector)
+        run: python3 payment-link/python/check.py
+      - name: Amount comparison, Node.js (any other form stops)
+        run: node payment-notifications/node/check-amount.js
+      - name: Amount comparison, PHP (any other form stops)
+        run: php payment-notifications/php/check_amount.php
+      - name: Amount comparison, Python (any other form stops)
+        run: python3 payment-notifications/python/check_amount.py
+      - name: Sample shop (startup checks, links, test sender, orders.json)
+        working-directory: sample-shop
+        run: |
+          npm ci --no-audit --no-fund
+          npm test

@@ -1,0 +1,18 @@
+{
+  "name": "chainnative-sample-shop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A sample (not a production shop) of ChainNative Server-side payment links and Payment notifications",
+  "license": "MIT",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test.js"
+  },
+  "dependencies": {
+    "express": "5.3.0"
+  }
+}

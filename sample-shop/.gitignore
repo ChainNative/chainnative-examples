@@ -1,0 +1,7 @@
+node_modules/
+orders.json
+orders.json.*.tmp
+.env
+.env.*
+*.pem
+*.key
