@@ -1,10 +1,12 @@
-# ChainNative integration kit: Server-side payment link and Payment notifications
+# ChainNative integration kit: Server-side payment link
 
-> Version 1 (2026-12). English version of the Japanese original.
+> Version 2 (2026-12). English version of the Japanese original.
 
 ## How to use this file
 
 **To the store's developer**: Give this file, as it is, to your AI (Claude Code or similar). The AI adds two parts to your server: "the part that creates payment links" and "the part that receives payment notifications". Before you give it, finish the preparation in §1.
+
+Here, payment notifications are how the result of a Server-side payment link payment is reported to your own server. You set them up on the **Server-side payment links** page: in the left menu, **Payments** › **Hosted Checkout** › in the list, on the row whose **Type** is **Server-side link**, **How to create a payment link** › **Server-side payment links** (§1-1).
 
 **To the AI that received this file**: Follow these 7 rules while you work.
 
@@ -207,6 +209,7 @@ When an invoice created from a Server-side payment link is created, paid, confir
 - When you receive a notification, return **2xx** (200, etc.) right away. Do heavy work after returning 2xx. If the work finishes in a few seconds, you may do it before returning 2xx (the same applies if your system cannot continue work after answering. In that case, return 5xx if the work fails = it will be resent)
 - If your own processing fails after you return 2xx, the notification is not resent. Record the notifications you receive on your side, so that you can retry later
 - For a notification whose `storeId` is not your store, return 2xx and do not process it
+- Catch errors in your processing (for example when the amount comparison in §4-3 stops), and return 5xx or set a flag for a person to check (if you do not catch them, some system settings return 200, so the notification is not resent and no flag is set)
 - If the signature matches but the body cannot be read (not JSON, `eventId` missing or empty), **do not crash**: return 400 and do not change the order (it stays as a failure in **Sent notifications**, so you can notice it)
 - **Anything other than 2xx is a failure** and is resent automatically (this includes 4xx, timeouts and failed connections. Redirects (3xx) are not followed and count as failures). Automatic resends continue for **about 1 hour**. After that, the store owner can resend by hand with **Send again** in **Sent notifications** on the **Server-side payment links** page (the `eventId` stays the same when resent by hand. Records are kept for 60 days)
 - **The order of arrival is not fixed** (resends can change the order)
@@ -252,6 +255,7 @@ In the part that receives notifications, process in this order.
 7. **Link expiry is 60 minutes at most** (the samples use 15 minutes). Create a new `n` every time
 8. **Do not call the ChainNative API**: The only things you need to create links are the values in §1-2
 9. **Take the amount, the currency and the order number of a link from your server's order records**: do not use values sent from the browser (a form, a URL, a cookie) as `amt`, `cur` or `ord`
+10. **When two or more systems (sites, apps) create links for one store, do not let their order numbers overlap**: the secrets and the notification address are one per store, and a notification has no field that tells which system the order belongs to
 
 ### 3-2. Protecting the server
 

@@ -1,10 +1,12 @@
-# ChainNative 導入キット：Server-side payment link と Payment notifications
+# ChainNative 導入キット：Server-side payment link
 
-> 第1版（2026-12）。
+> 第2版（2026-12）。
 
 ## このファイルの使い方
 
 **店の開発者の方へ**：このファイルを、そのまま自分の AI（Claude Code など）に渡してください。AI が、あなたのサーバーに「支払いのリンクを作るところ」と「支払いの知らせを受けるところ」を足します。渡す前に §1の用意を済ませてください。
+
+支払いの知らせは、Server-side payment link の支払いの結果を、自分のサーバーに知らせる仕組みです。設定は、左のメニューの **Payments** › **Hosted Checkout** › 一覧の、**Type** が **Server-side link** の行の **How to create a payment link** › **Server-side payment links** のページで行います（§1-1）。
 
 **このファイルを渡された AI へ**：次の7つを守って作業してください。
 
@@ -198,7 +200,7 @@ Server-side payment link から作られた請求が、作られた・払われ�
 2. そのバイト列の **HMAC-SHA256** を計算する。鍵は **知らせの秘密（64字の16進）をバイト列（32バイト）に戻したもの**
 3. 小文字の16進にして、頭に `sha256=` を付ける
 4. 見出し `ChainNative-Sig` の値と、**長さを含めて一定時間で**比べる（`timingSafeEqual`・`hash_equals`・`compare_digest`）。違えば捨てる（401などを返す）
-5. **知らせの秘密が正しく入っていない時（未設定・空・引用符つき・前後に空白・64字でない・16進でない）は、計算をせずに止まる**（起動の時に止める・要求には500を返す。**200を返さない**）。空の鍵で計算すると、誰でも偽の「払い終わった」を作れます
+5. **知らせの秘密が正しく入っていない時（未設定・空・引用符つき・前後に空白・64字でない・16進でない）は、計算をせずに止まる**（起動の時に止める・要求には500を返す。**200を返さない**）。空の鍵で計算すると、だれでも偽の「払い終わった」を作れます
 
 > 店の Webhooks の署名は「秘密の文字列（UTF-8）」を鍵にします。この知らせは「**16進を戻したバイト**」を鍵にします。同じ書き方で計算すると合いません
 
@@ -207,6 +209,7 @@ Server-side payment link から作られた請求が、作られた・払われ�
 - 受け取ったら、すぐ **2xx**（200など）を返す。重い処理は2xx を返した後に。数秒で終わる処理なら、2xx の前に済ませてかまいません（答えた後に処理を続けられない仕組みでも同じ。その時は、処理に失敗したら5xx を返す＝送り直されます）
 - 2xx を返した後に自分の処理が失敗しても、知らせは送り直されません。受けた知らせを自分の側に控えて、後でやり直せる形にする
 - `storeId` が自分の店でない知らせは、2xx を返して処理しない
+- 処理の中のエラー（§4-3の額の比べ方が止まった時など）は捕まえて、5xx を返すか、人が見る印を付ける（捕まえないと、仕組みの設定によっては200が返り、送り直されず印も付きません）
 - 署名は合うのに本文が読めない時（JSON でない・`eventId` がない・空）は、**落ちずに** 400を返し、注文は変えない（**Sent notifications** に失敗として残るので、気づけます）
 - **2xx 以外はすべて失敗**として、自動で送り直されます（4xx も・時間切れ・つながらない時も。転送〈3xx〉は追いかけず失敗）。自動の送り直しは**約1時間**です。その後は、店の持ち主が **Server-side payment links** のページの **Sent notifications** の **Send again** で、手で送り直せます（手で送り直しても `eventId` は同じ。記録は60日残ります）
 - **届く順は決まっていません**（送り直しで入れ替わることがあります）
@@ -243,7 +246,7 @@ Server-side payment link から作られた請求が、作られた・払われ�
 
 ### 3-1. つなぐ時の決まり
 
-1. **秘密をページに出さない**：リンクの秘密・知らせの秘密は、自分のサーバーの中だけに置く。顧客のブラウザーで動く JavaScript・アプリ・サイトの HTML に入れない（入れると、誰でも好きな額のリンクを作れます）。code に直に書かず、環境変数などから読む。ログ・エラーの文にも出さない
+1. **秘密をページに出さない**：リンクの秘密・知らせの秘密は、自分のサーバーの中だけに置く。顧客のブラウザーで動く JavaScript・アプリ・サイトの HTML に入れない（入れると、だれでも好きな額のリンクを作れます）。code に直に書かず、環境変数などから読む。ログ・エラーの文にも出さない
 2. **同じ注文は同じ請求を使う**：同じ注文には、同じ注文番号（`ord`）と同じ額でリンクを作る。顧客がページを開き直すたびに注文番号を変えない。注文番号を変えるのは、額を変えた時だけ。請求の期限が切れた後・無効になった後に、もう一度払ってもらう時も、同じ注文番号のまま新しいリンクを作る（§2-1。お金が動いた注文に、人が決めてもう一度請求する時は、注文番号を変える）
 3. **知らせは2回届いても1回だけ処理する**：`eventId` で見分ける（§2-3の3）
 4. **支払い済みにするのは、署名が合い・自分の店の知らせで・`type` が `receive.invoice.settled` で・額と通貨が合い・`paidAmount` が `amount` 以上の時だけ**（§2-3）。「払いすぎ」の印は、1% を超えて多い時だけ
@@ -252,6 +255,7 @@ Server-side payment link から作られた請求が、作られた・払われ�
 7. **リンクの期限は60分まで**（見本は15分）。`n` は毎回新しく作る
 8. **ChainNative の API を呼ばない**：リンクを作るのに必要なのは §1-2の値だけです
 9. **リンクの額・通貨・注文番号は、自分のサーバーの注文の記録から取る**：ブラウザーから届いた値（フォーム・URL・cookie）を `amt`・`cur`・`ord` に使わない
+10. **1つの店で、2つ以上の仕組み（サイト・アプリ）からリンクを作る時は、注文番号を重ねない**：秘密と知らせの宛先は店に1つで、知らせには、どの仕組みの注文かを見分ける欄がありません
 
 ### 3-2. サーバーの守り
 
@@ -653,9 +657,9 @@ const newInvoiceId = () => 'TEST' + crypto.randomBytes(9).toString('hex');
 const intLen = amt.split('.')[0].length;
 const partOf = (a) => (Number(a) > 1 ? '1' : '0.00000001'); // 請求額より小さい額
 const lessThan = (a) => (intLen >= 2 ? '9' : partOf(a));     // 請求額より小さい額（桁が少ない。字の順で比べると大きく見える）
-const moreThan = (a) => '1' + a;                             // 請求額より大きい額（桁が多い。字の順で比べると小さく見える事がある）
+const moreThan = (a) => '1' + a;                             // 請求額より大きい額（桁が多い。字の順で比べると小さく見えることがある）
 const OTHER_CUR = cur === 'USD' ? 'EUR' : 'USD';
-// 通貨の最小の単位を 1 つ足した額（本物の知らせでは、ちょうど払われた時でも、この位 大きく出る事がある）
+// 通貨の最小の単位を 1 つ足した額（本物の知らせでは、ちょうど払われた時でも、この位 大きく出ることがある）
 function oneUnitMore(a) {
   let digits = 2;
   try { digits = new Intl.NumberFormat('en', { style: 'currency', currency: cur }).resolvedOptions().maximumFractionDigits; } catch (e) { /* 知らない通貨は 2 桁 */ }
@@ -719,35 +723,35 @@ const is2xx = (s) => s >= 200 && s < 300;
   await expect2xx('1-6 partial    (order C)', makeEvent('receive.invoice.partial', ordC, newInvoiceId(), partOf(amt)));
   await expect2xx('1-7 paidLate   (order C)', makeEvent('receive.invoice.paidLate', ordC, newInvoiceId(), amt));
   await expect2xx('1-8 invalid    (order C)', makeEvent('receive.invoice.invalid', ordC, newInvoiceId(), amt));
-  // 払わない注文 C に、processing だけ（settled は送らない。C は支払い済みにならない事）
+  // 払わない注文 C に、processing だけ（settled は送らない。C は支払い済みにならないこと）
   await expect2xx('1-9 processing only, never settled (order C)', makeEvent('receive.invoice.processing', ordC, newInvoiceId(), amt));
 
   // 2. 同じ知らせを 2 回送る（同じ eventId）
   await expect2xx('2   settled again, same eventId (order A)', settledA);
 
-  // 3. 署名が違う知らせ・署名の見出しが無い知らせ（注文 C の「払い終わった」。断られる事）
+  // 3. 署名が違う知らせ・署名の見出しがない知らせ（注文 C の「払い終わった」。断られること）
   await expectRefused('3-1 settled, wrong signature (order C)', makeEvent('receive.invoice.settled', ordC, newInvoiceId(), amt), { breakSignature: true });
   await expectRefused('3-2 settled, no signature header (order C)', makeEvent('receive.invoice.settled', ordC, newInvoiceId(), amt), { noSignature: true });
 
-  // 4. 一覧に無い type・ほかの店の storeId（2xx を返し、何も変えない事）
+  // 4. 一覧にない type・ほかの店の storeId（2xx を返し、何も変えないこと）
   await expect2xx('4-1 unknown type (order C)', makeEvent('receive.invoice.somethingNew', ordC, newInvoiceId(), amt));
   await expect2xx('4-2 settled, another storeId (order C)', makeEvent('receive.invoice.settled', ordC, newInvoiceId(), amt, { storeId: STORE_ID + 'X' }));
 
   // 5. 順番の入れ替わり：払い終わった後に、それより古い processing が届く（注文 A は支払い済みのまま）
   await expect2xx('5   older processing after settled (order A)', makeEvent('receive.invoice.processing', ordA, invA, amt, { occurredAt: processingA.occurredAt }));
 
-  // 6. 額が合わない settled（注文 C は支払い済みにならない事）
+  // 6. 額が合わない settled（注文 C は支払い済みにならないこと）
   await expect2xx('6-1 settled, another amount (order C)', makeEvent('receive.invoice.settled', ordC, newInvoiceId(), moreThan(amt), { amount: moreThan(amt) }));
   await expect2xx('6-2 settled, another currency (order C)', makeEvent('receive.invoice.settled', ordC, newInvoiceId(), amt, { currency: OTHER_CUR }));
   await expect2xx('6-3 settled, paid less than amount (order C)', makeEvent('receive.invoice.settled', ordC, newInvoiceId(), lessThan(amt)));
 
-  // 7. 支払い済みの注文に、別の eventId の settled がもう一度（二重に出荷・付与しない事）
+  // 7. 支払い済みの注文に、別の eventId の settled がもう一度（二重に出荷・付与しないこと）
   await expect2xx('7   settled again, new eventId (order A)', makeEvent('receive.invoice.settled', ordA, invA, amt));
 
-  // 8. 1% を超えて多く払われた settled（注文 B は支払い済みになり、払いすぎの印が付く事）
+  // 8. 1% を超えて多く払われた settled（注文 B は支払い済みになり、払いすぎの印が付くこと）
   await expect2xx('8   settled, paid more than amount (order B)', makeEvent('receive.invoice.settled', ordB, newInvoiceId(), moreThan(amt)));
 
-  // 9. 支払い済みの注文に、別の invoiceId の settled（二重に出荷・付与せず、人が見る印が付く事）
+  // 9. 支払い済みの注文に、別の invoiceId の settled（二重に出荷・付与せず、人が見る印が付くこと）
   await expect2xx('9   settled, another invoiceId (order A)', makeEvent('receive.invoice.settled', ordA, newInvoiceId(), amt));
 
   // 10. 最後に、5 と同じ形の古い processing をもう一度（7 の後なので隠れない。注文 A は支払い済みのまま）

@@ -4,7 +4,7 @@
 
 > **これは見本であって、本番用の店ではありません。** Server-side payment link をつなぐ時の部品が、どうかみ合うかを、動く一番小さい形で見せるものです。写して、自分の手元で動かしてください。ChainNative は、この店を公開のデモとして動かしていません。
 
-見本が Node.js なだけで、**手順はどの言語でも同じ**です（PHP・Python は [`../payment-link/`](../payment-link/) と [`../payment-notifications/`](../payment-notifications/) を見てください）。
+見本が Node.js なだけで、**手順はどの言語でも同じ**です（PHP・Python は [`../make-link/`](../make-link/) と [`../receive-notifications/`](../receive-notifications/) を見てください）。
 
 ## 何をするか
 
@@ -22,9 +22,9 @@
 
 | file | 中身 |
 |---|---|
-| `server.js` | 店の本体。秘密の確かめと署名の確かめは、`../payment-notifications/node/receive.js` と同じ行 |
-| `cn-link.js` | `../payment-link/node/make-link.js` と同じ code に、`module.exports` の1行を足したもの |
-| `cn-amount.js` | `../payment-notifications/node/compare-amount.js` と同じ code に、`module.exports` の1行を足したもの |
+| `server.js` | 店の本体。秘密の確かめと署名の確かめは、`../receive-notifications/node/receive.js` と同じ行 |
+| `cn-link.js` | `../make-link/node/make-link.js` と同じ code に、`module.exports` の1行を足したもの |
+| `cn-amount.js` | `../receive-notifications/node/compare-amount.js` と同じ code に、`module.exports` の1行を足したもの |
 | `test.js` | 自動の試験（`npm test`）。作り物の値だけを使う |
 
 ## 動かし方
@@ -57,10 +57,10 @@ Node.js 18以上（今も直しが出ている版を使ってください）。
 
    秘密が正しく入っていない（未設定・空・引用符つき・前後に空白・64字でない・16進でない）時は、起動の時に止まります。
 
-4. 本物の支払いを試す前に、試しの送り手を向ける（[`../payment-notifications/`](../payment-notifications/) を見てください）。**この手元の試しには、本物の知らせの秘密を使わない**：試し用に作った64字の16進（例 `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"` で作る）を `CN_NOTIFY_SECRET` にして店を起こし、同じ値を送り手にも入れる。本物の秘密は本番のサーバーの設定にだけ入れ、AI が作業する環境に入れない。試しの注文を3つ作り（`curl -X POST http://localhost:3000/orders` を3回）、`orders.json` から注文番号（`id`）を取って：
+4. 本物の支払いを試す前に、試しの送り手を向ける（[`../receive-notifications/`](../receive-notifications/) を見てください）。**この手元の試しには、本物の知らせの秘密を使わない**：試し用に作った64字の16進（例 `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"` で作る）を `CN_NOTIFY_SECRET` にして店を起こし、同じ値を送り手にも入れる。本物の秘密は本番のサーバーの設定にだけ入れ、AI が作業する環境に入れない。試しの注文を3つ作り（`curl -X POST http://localhost:3000/orders` を3回）、`orders.json` から注文番号（`id`）を取って：
 
    ```sh
-   node ../payment-notifications/test-sender/cn-test-sender.js http://localhost:3000/cn-notify <注文 A> <注文 B> <注文 C> 12.5 USD
+   node ../receive-notifications/test-sender/cn-test-sender.js http://localhost:3000/cn-notify <注文 A> <注文 B> <注文 C> 12.5 USD
    ```
 
 ## 自動の試験

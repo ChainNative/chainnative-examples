@@ -29,19 +29,19 @@ jobs:
       - name: Versions (PHP is the one on the runner)
         run: node --version && php --version && python3 --version
       - name: Link signature, Node.js (test vector)
-        run: node payment-link/node/check.js
+        run: node server-side-payment-link/make-link/node/check.js
       - name: Link signature, PHP (test vector)
-        run: php payment-link/php/check.php
+        run: php server-side-payment-link/make-link/php/check.php
       - name: Link signature, Python (test vector)
-        run: python3 payment-link/python/check.py
+        run: python3 server-side-payment-link/make-link/python/check.py
       - name: Amount comparison, Node.js (any other form stops)
-        run: node payment-notifications/node/check-amount.js
+        run: node server-side-payment-link/receive-notifications/node/check-amount.js
       - name: Amount comparison, PHP (any other form stops)
-        run: php payment-notifications/php/check_amount.php
+        run: php server-side-payment-link/receive-notifications/php/check_amount.php
       - name: Amount comparison, Python (any other form stops)
-        run: python3 payment-notifications/python/check_amount.py
+        run: python3 server-side-payment-link/receive-notifications/python/check_amount.py
       - name: Sample shop (startup checks, links, test sender, orders.json)
-        working-directory: sample-shop
+        working-directory: server-side-payment-link/sample-shop
         run: |
           npm ci --no-audit --no-fund
           npm test

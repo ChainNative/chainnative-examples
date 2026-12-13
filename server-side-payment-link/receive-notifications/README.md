@@ -1,10 +1,10 @@
-# Receive Payment notifications
+# Receive payment notifications (Server-side payment link)
 
 [日本語](README.ja.md)
 
 > **Do not go live until your server passes the test sender** (`test-sender/cn-test-sender.js`: all lines `OK`, and your order records match the expected state).
 
-**If you let an AI do the work, give it the integration kit. If you write the code by hand, copy these samples.**
+**If you let an AI do the work, give it the Server-side payment link integration kit ([`../../kits/`](../../kits/)). If you write the code by hand, copy these samples.**
 
 | File | What it is |
 |---|---|
@@ -28,7 +28,7 @@ If the notification secret is not set correctly (not set, empty, quoted, spaces 
 
 ## Mark orders as paid: the order of work
 
-In the part that receives notifications, process in this order (§ numbers refer to the Server-side payment link integration kit in [`../kits/`](../kits/)).
+In the part that receives notifications, process in this order (§ numbers refer to the Server-side payment link integration kit in [`../../kits/`](../../kits/)).
 
 1. Verify the signature (§2-2). If it does not match, return 401 and stop. If the signature matches but the body cannot be read (not JSON, `eventId` missing or empty), return 400 and stop
 2. Check that `storeId` is your store (`CN_STORE_ID`). If not, return 2xx and stop

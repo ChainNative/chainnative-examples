@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md)
 
-**If you let an AI do the work, give it the integration kit ([`../kits/`](../kits/)). If you write the code by hand, copy this sample.**
+**If you let an AI do the work, give it the Server-side payment link integration kit ([`../../kits/`](../../kits/)). If you write the code by hand, copy this sample.**
 
 The samples create a signed payment link on your own server. They do not call any ChainNative API.
 

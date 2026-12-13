@@ -1,7 +1,7 @@
 'use strict';
 // Automatic test of the sample shop (npm test). Uses only made-up values; connects to nothing outside this machine.
 //   1. The shop stops at startup when a secret is not set correctly
-//   2. The test sender of the kit (../payment-notifications/test-sender/cn-test-sender.js): all 22 lines OK.
+//   2. The test sender of the kit (../receive-notifications/test-sender/cn-test-sender.js): all 22 lines OK.
 //      The sender goes through a small relay in this test, which reads orders.json after every notification,
 //      so the state is checked line by line, not only at the end:
 //      A not paid at processing, paid by a settled and never back to unpaid, flagged after another invoiceId /
@@ -23,7 +23,7 @@ const net = require('node:net');
 const os = require('node:os');
 const path = require('node:path');
 
-const SENDER = path.join(__dirname, '..', 'payment-notifications', 'test-sender', 'cn-test-sender.js');
+const SENDER = path.join(__dirname, '..', 'receive-notifications', 'test-sender', 'cn-test-sender.js');
 const ENV = {
   CN_LINK_SECRET: 'b'.repeat(64),       // made up
   CN_NOTIFY_SECRET: 'c'.repeat(64),     // made up

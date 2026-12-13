@@ -4,11 +4,11 @@
 
 > **This is a sample, not a shop for production use.** It shows, in the smallest form that runs, how the parts of a Server-side payment link integration fit together. Copy it and run it on your own machine. ChainNative does not run this shop as a public demo.
 
-The sample happens to be Node.js. **The steps are the same in any language** (see [`../payment-link/`](../payment-link/) and [`../payment-notifications/`](../payment-notifications/) for PHP and Python).
+The sample happens to be Node.js. **The steps are the same in any language** (see [`../make-link/`](../make-link/) and [`../receive-notifications/`](../receive-notifications/) for PHP and Python).
 
 ## What it does
 
-One product → create an order → create a payment link and send the customer to the payment page → receive Payment notifications and mark the order as paid → on the return page (the Redirect URL page), show the current state of the order.
+One product → create an order → create a payment link and send the customer to the payment page → receive payment notifications and mark the order as paid → on the return page (the Redirect URL page), show the current state of the order.
 
 There is no login, no stock and no admin screen. Orders are kept in one file, `orders.json`. Payment inside your own page (Embedded Checkout) is not included.
 
@@ -17,14 +17,14 @@ There is no login, no stock and no admin screen. Orders are kept in one file, `o
 | `GET /` | Product page with a **Buy** button |
 | `POST /orders` | Creates an order, remembers it in a cookie, and goes to `/pay` |
 | `GET /pay` | Creates the payment link for the order and redirects to the ChainNative payment page. The same order always gets the same `ord` and `amt`; `exp` and `n` are new every time. After the invoice expired or became invalid without payment, the same order number is used again (ChainNative creates a new invoice when the customer presses **Pay Now**). After money may have moved (partial, paid after expiry, a settled that was not accepted), no new link is issued (409; a person decides) |
-| `POST /cn-notify` | Receives Payment notifications (signature → store → `eventId` → order → invoice state → amounts) |
+| `POST /cn-notify` | Receives payment notifications (signature → store → `eventId` → order → invoice state → amounts) |
 | `GET /return` | The Redirect URL page. Shows the current state only. **Returning here does not mark anything as paid** |
 
 | File | What it is |
 |---|---|
-| `server.js` | The shop. The secret check and the signature check are the same lines as `../payment-notifications/node/receive.js` |
-| `cn-link.js` | The same code as `../payment-link/node/make-link.js`, plus one `module.exports` line |
-| `cn-amount.js` | The same code as `../payment-notifications/node/compare-amount.js`, plus one `module.exports` line |
+| `server.js` | The shop. The secret check and the signature check are the same lines as `../receive-notifications/node/receive.js` |
+| `cn-link.js` | The same code as `../make-link/node/make-link.js`, plus one `module.exports` line |
+| `cn-amount.js` | The same code as `../receive-notifications/node/compare-amount.js`, plus one `module.exports` line |
 | `test.js` | Automatic test (`npm test`). Uses made-up values only |
 
 ## Run it
@@ -57,10 +57,10 @@ Node.js 18 or later (use a version that still receives fixes).
 
    When a secret is not set correctly (not set, empty, quoted, spaces before or after, not 64 characters, not hex), the shop stops at startup.
 
-4. Before trying a real payment, run the test sender against it (see [`../payment-notifications/`](../payment-notifications/)). **For this local test, do not use the real notification secret**: start the shop with a 64-character hex value made just for testing (for example with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`) as `CN_NOTIFY_SECRET`, and give the same value to the test sender. Keep the real secrets only in the settings of the production server, and never in the environment where an AI works. Create 3 test orders (`curl -X POST http://localhost:3000/orders`, 3 times), take their order numbers (`id`) from `orders.json`, then:
+4. Before trying a real payment, run the test sender against it (see [`../receive-notifications/`](../receive-notifications/)). **For this local test, do not use the real notification secret**: start the shop with a 64-character hex value made just for testing (for example with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`) as `CN_NOTIFY_SECRET`, and give the same value to the test sender. Keep the real secrets only in the settings of the production server, and never in the environment where an AI works. Create 3 test orders (`curl -X POST http://localhost:3000/orders`, 3 times), take their order numbers (`id`) from `orders.json`, then:
 
    ```sh
-   node ../payment-notifications/test-sender/cn-test-sender.js http://localhost:3000/cn-notify <order A> <order B> <order C> 12.5 USD
+   node ../receive-notifications/test-sender/cn-test-sender.js http://localhost:3000/cn-notify <order A> <order B> <order C> 12.5 USD
    ```
 
 ## Automatic test
